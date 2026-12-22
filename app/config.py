@@ -46,7 +46,10 @@ def _as_id_set(value: str | None) -> frozenset[int]:
             continue
         if not part.lstrip("-").isdigit():
             raise ConfigError(f"STAFF_TELEGRAM_IDS has a non numeric entry: {part!r}")
-        ids.add(int(part))
+        try:
+            ids.add(int(part))
+        except ValueError as exc:
+            raise ConfigError(f"STAFF_TELEGRAM_IDS has a non numeric entry: {part!r}") from exc
     return frozenset(ids)
 
 

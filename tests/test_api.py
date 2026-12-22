@@ -9,11 +9,12 @@ from urllib.parse import parse_qsl, urlencode
 import pytest
 from fastapi.testclient import TestClient
 
+from app.config import FAKE_BOT_TOKEN
 from app.main import create_app
 from app.sender import MockSender
 from app.telegram_auth import make_init_data
 
-from .conftest import FAKE_TOKEN, auth, new_draft
+from .conftest import auth, new_draft
 
 
 def test_health_is_open(client):
@@ -133,11 +134,14 @@ def test_validation_errors(client):
     assert client.get("/api/drafts?status=bogus", headers=auth()).status_code == 422
 
 
-def test_dev_helper_signs_data_that_really_verifies(client):
-    data = client.get("/api/dev/init-data?user=1002").json()
-    me = client.get("/api/me", headers={"Authorization": "tma " + data["init_data"]}).json()
-    assert (me["id"], me["name"]) == (1002, "Dev Reviewer Two")
-    assert client.get("/api/dev/init-data?user=5").status_code == 404
+def test_dev_helper_signs_data_that_really_verifies(settings):
+    # The helper only signs with the built in fake token.
+    local = dataclasses.replace(settings, bot_token=FAKE_BOT_TOKEN).validate()
+    with TestClient(create_app(local, MockSender())) as client:
+        data = client.get("/api/dev/init-data?user=1002").json()
+        me = client.get("/api/me", headers={"Authorization": "tma " + data["init_data"]}).json()
+        assert (me["id"], me["name"]) == (1002, "Dev Reviewer Two")
+        assert client.get("/api/dev/init-data?user=5").status_code == 404
 
 
 def test_dev_helper_does_not_exist_in_prod(settings):
