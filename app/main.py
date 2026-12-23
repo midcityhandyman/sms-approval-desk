@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import service
-from .config import Settings, load_settings
+from .config import FAKE_BOT_TOKEN, Settings, load_settings
 from .db import connect, init_db
 from .sender import Sender, build_sender
 from .service import Actor, DeskError
@@ -116,7 +116,7 @@ def create_app(settings: Settings | None = None, sender: Sender | None = None) -
         Exists only in dev, where the bot token is the fake one. It still goes
         through the real verification on every later request.
         """
-        if not settings.is_dev:
+        if not settings.is_dev or settings.bot_token != FAKE_BOT_TOKEN:
             return _error(404, "not_found", "Not found")
         if user not in DEV_USERS:
             return _error(404, "unknown_dev_user", f"Dev users are {sorted(DEV_USERS)}")
